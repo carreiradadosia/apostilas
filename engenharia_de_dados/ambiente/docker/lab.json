@@ -1,0 +1,65 @@
+{
+  "modulo": "ambiente/docker",
+  "verificado_em": "2026-12-03",
+  "nivel_maximo_atingido": 3,
+  "observacao": "Os comandos de labs[] rodam de dentro de engenharia_de_dados/ambiente/docker/lab. Executados em 2026-12-03 numa cópia da branch de trabalho, porque o laboratório ainda não estava na main. docker rm e docker image rm ficaram no nível 1: a regra de permissão do agente que executou proíbe apagar contêiner e imagem. Windows com WSL2 ainda não executado.",
+  "versoes": {
+    "hello-world": "latest",
+    "nginx": "1.30.8-alpine"
+  },
+  "artefatos": [
+    {
+      "arquivo": "lab/compose.yaml",
+      "nivel": 2,
+      "comando": "docker compose config -q",
+      "verificado_em": "2026-12-03",
+      "saida": "sem erro"
+    },
+    {
+      "arquivo": "lab/verificar-maquina.sh",
+      "nivel": 2,
+      "comando": "bash -n lab/verificar-maquina.sh",
+      "verificado_em": "2026-12-03",
+      "saida": "sem erro; shellcheck não estava instalado na máquina do teste"
+    }
+  ],
+  "labs": [
+    {
+      "id": "Lab 0",
+      "titulo": "Checagem da máquina",
+      "pasta": "lab",
+      "comandos": ["chmod +x verificar-maquina.sh", "./verificar-maquina.sh"],
+      "saida_esperada": "uma linha OK por item e 'Resultado: máquina pronta para os laboratórios.'",
+      "saida_observada": "igual à esperada, código de saída 0; sem chmod +x, Permission denied e código 126; com o Docker simulado fora do ar, FALTA no Docker e código 1",
+      "nivel": 3,
+      "verificado_em": "2026-12-03",
+      "ambiente": "Ubuntu 24.04.5 LTS, bash 5.2.21, Docker Engine 28.3.3, Compose v2.39.1, git 2.56.1",
+      "saida": "lab/saidas/nivel3-linux-2026-12-03.txt"
+    },
+    {
+      "id": "Lab 1",
+      "titulo": "Primeiro contêiner",
+      "pasta": "lab",
+      "comandos": ["docker run --name primeiro-conteiner hello-world", "docker ps -a", "docker run -d --name vitrine -p 8080:80 nginx:1.30.8-alpine", "docker ps", "docker stop vitrine"],
+      "saida_esperada": "Hello from Docker!; primeiro-conteiner em Exited (0); vitrine Up com 0.0.0.0:8080->80/tcp; página Welcome to nginx! em http://localhost:8080; vitrine em Exited (0) depois do stop",
+      "saida_observada": "igual à esperada; a vitrine usou cerca de 14 MiB de memória",
+      "nivel": 3,
+      "verificado_em": "2026-12-03",
+      "ambiente": "Ubuntu 24.04.5 LTS, Docker Engine 28.3.3",
+      "saida": "lab/saidas/nivel3-linux-2026-12-03.txt",
+      "observacao": "docker rm primeiro-conteiner e docker rm vitrine no nível 1, conferidos em https://docs.docker.com/reference/cli/docker/container/rm/"
+    },
+    {
+      "id": "Lab 2",
+      "titulo": "A vitrine com o Compose",
+      "pasta": "lab",
+      "comandos": ["docker compose up -d", "docker compose ps", "docker compose logs", "docker compose down"],
+      "saida_esperada": "contêiner <pasta>-vitrine-1 Up com 127.0.0.1:8080->80/tcp; página Vitrine da loja em http://localhost:8080; down removendo contêiner e rede",
+      "saida_observada": "igual à esperada na segunda tentativa; na primeira, a página não respondeu porque uma VPN da máquina de teste tinha rota para a faixa da rede criada pelo Compose",
+      "nivel": 3,
+      "verificado_em": "2026-12-03",
+      "ambiente": "Ubuntu 24.04.5 LTS, Docker Engine 28.3.3, Compose v2.39.1",
+      "saida": "lab/saidas/nivel3-linux-2026-12-03.txt"
+    }
+  ]
+}

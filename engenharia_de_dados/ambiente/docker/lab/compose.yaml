@@ -1,0 +1,7 @@
+services:
+  vitrine:
+    image: nginx:1.30.8-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
