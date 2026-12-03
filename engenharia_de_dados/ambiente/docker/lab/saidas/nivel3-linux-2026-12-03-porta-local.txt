@@ -1,0 +1,54 @@
+Laboratório ambiente/docker, execução de nível 3 em Linux: porta publicada só na própria máquina
+Data: 2026-12-03, às 18:44 (horário de Brasília)
+Sistema: Ubuntu 24.04.5 LTS, kernel Linux 7.0.0-44-generic, x86_64
+Ferramentas: Docker Engine 28.3.3, Docker Compose v2.39.1, GNU bash 5.2.21
+Imagem: nginx:1.30.8-alpine, já baixada na execução anterior do mesmo dia
+
+Como ler este arquivo
+- Complementa nivel3-linux-2026-12-03.txt, da mesma pasta. Aqui está só o contêiner do navegador
+  com a porta publicada em 127.0.0.1, a forma que a aula passou a ensinar.
+- Cada linha que começa com "$ " é o comando digitado; as linhas seguintes são a saída real.
+- As mensagens estão em inglês (LC_ALL=C.UTF-8), como no Ubuntu do WSL2.
+- O nome vitrine-local foi usado porque o contêiner vitrine da execução anterior continua na
+  máquina, parado, e o agente que rodou o teste não tem permissão para apagar contêiner.
+- Onde o navegador seria usado, o teste foi feito com curl, mostrando só as linhas do título e do
+  cabeçalho da página. O endereço da máquina na rede local foi trocado por <ip-da-máquina-na-rede>.
+- O Compose não foi executado de novo: o compose.yaml não mudou e já publicava em 127.0.0.1 na
+  execução anterior (seção 6d de nivel3-linux-2026-12-03.txt).
+
+== A. Primeira tentativa
+$ docker run -d --name vitrine-local -p 127.0.0.1:8080:80 nginx:1.30.8-alpine
+3398df5a9e1901777721b134636dc1cc3100ef5e16ceee2aa1217b66072d4b78
+$ docker ps --filter name=vitrine-local
+NAMES           IMAGE                 STATUS                  PORTS
+vitrine-local   nginx:1.30.8-alpine   Up Less than a second   127.0.0.1:8080->80/tcp
+$ curl -s http://localhost:8080  (no lugar do navegador; linhas do título e do cabeçalho)
+(sem saída: o curl rodou menos de um segundo depois do docker run, antes de o nginx atender)
+$ curl -s http://<ip-da-máquina-na-rede>:8080  (pelo endereço da máquina na rede, como outra máquina chegaria)
+(código de saída do curl: 7; 7 quer dizer conexão recusada)
+$ docker stop vitrine-local
+vitrine-local
+$ docker ps -a --filter name=vitrine-local
+NAMES           STATUS
+vitrine-local   Exited (0) Less than a second ago
+
+== B. Segunda tentativa, com o mesmo contêiner religado e uma espera até o nginx responder
+$ docker start vitrine-local
+vitrine-local
+(esperou 1 s até o nginx responder)
+$ docker ps --filter name=vitrine-local
+NAMES           IMAGE                 STATUS                  PORTS
+vitrine-local   nginx:1.30.8-alpine   Up Less than a second   127.0.0.1:8080->80/tcp
+$ curl -s http://localhost:8080  (no lugar do navegador; linhas do título e do cabeçalho)
+<title>Welcome to nginx!</title>
+<h1>Welcome to nginx!</h1>
+$ curl -s http://<ip-da-máquina-na-rede>:8080  (pelo endereço da máquina na rede, como outra máquina chegaria)
+(código de saída do curl: 7; 7 quer dizer conexão recusada)
+$ docker stop vitrine-local
+vitrine-local
+$ docker ps -a --filter name=vitrine-local
+NAMES           STATUS
+vitrine-local   Exited (0) Less than a second ago
+
+Limpeza pendente, fora do alcance do agente por regra de permissão:
+  docker rm vitrine-local

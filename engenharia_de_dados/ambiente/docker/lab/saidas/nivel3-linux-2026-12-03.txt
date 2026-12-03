@@ -1,0 +1,330 @@
+Laboratório ambiente/docker, execução de nível 3 em Linux
+Data: 2026-12-03, das 15:03 às 15:09 (horário de Brasília)
+Sistema: Ubuntu 24.04.5 LTS, kernel Linux 7.0.0-44-generic, x86_64
+Ferramentas: Docker Engine 28.3.3 (build 980b856), Docker Compose v2.39.1, git 2.56.1, GNU bash 5.2.21
+Imagens: hello-world:latest (10.1 kB), nginx:1.30.8-alpine (68.4 MB, digest sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3, o mesmo da tag stable-alpine no Docker Hub em 2026-12-03)
+
+Como ler este arquivo
+- Cada linha que começa com "$ " é o comando digitado; as linhas seguintes são a saída real.
+- Os comandos rodaram numa pasta temporária, com mensagens em inglês (LC_ALL=C.UTF-8), como no Ubuntu do WSL2.
+  O caminho dessa pasta foi trocado por <pasta-temporária> nesta cópia, para não expor a máquina.
+- O git config --global gravou num arquivo temporário (variável GIT_CONFIG_GLOBAL), para não mexer na configuração de quem rodou.
+- O ./verificar-maquina.sh rodou pelo bash (bash -c), que é o shell padrão do Ubuntu.
+- O laboratório ainda não está na main: a pasta lab/ usada aqui é uma cópia da branch de trabalho.
+  O git clone baixou a main como ela estava no dia.
+- Esta máquina tem outros contêineres no ar, então as listagens usam --filter para mostrar só os deste laboratório.
+  Na máquina do mentorado, docker ps -a sem filtro mostra o mesmo.
+- Onde o navegador seria usado, o teste foi feito com curl, mostrando só as linhas do título e do cabeçalho da página.
+
+== 1. Terminal
+$ pwd
+<pasta-temporária>
+$ mkdir ambiente-local
+$ ls
+ambiente-local
+ev
+$ cd ambiente-local
+$ pwd
+<pasta-temporária>/ambiente-local
+$ ls
+$ cd ..
+$ pwd
+<pasta-temporária>
+$ cd ambiente-local
+== 2. Git
+$ git config --global user.name "Mentorado Exemplo"
+$ git config --global user.email "mentorado@example.com"
+$ mkdir meu-primeiro-repo
+$ cd meu-primeiro-repo
+$ git init
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in <pasta-temporária>/ambiente-local/meu-primeiro-repo/.git/
+$ echo "Minha máquina está ficando pronta." > notas.txt
+$ ls
+notas.txt
+$ git status
+On branch master
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	notas.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+$ git add notas.txt
+$ git status
+On branch master
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+	new file:   notas.txt
+
+$ git commit -m "Primeiro commit"
+[master (root-commit) b19b6ec] Primeiro commit
+ 1 file changed, 1 insertion(+)
+ create mode 100644 notas.txt
+$ git log
+commit b19b6ec2c9634edeb9dd3e1ba6badfe07adfe905
+Author: Mentorado Exemplo <mentorado@example.com>
+Date:   Thu Dec 3 15:03:46 2026 -0300
+
+    Primeiro commit
+$ cd ..
+$ git clone https://github.com/carreiradadosia/apostilas.git
+Cloning into 'apostilas'...
+$ cd apostilas
+$ ls
+README.md
+engenharia_de_dados
+$ git log -1 --format="%h %ad %s" --date=short
+b8b2cb7 2026-11-04 Merge pull request #1 from carreiradadosia/feature/modelagem-fundamentos
+$ cd ..
+
+== 3. Comando de checagem
+# A pasta lab/ é uma cópia da branch de trabalho do laboratório, que ainda não está na main.
+# Os comandos rodam no bash (bash -c), o shell padrão do Ubuntu.
+$ ls
+compose.yaml
+saidas
+site
+verificar-maquina.sh
+$ ./verificar-maquina.sh
+bash: line 1: ./verificar-maquina.sh: Permission denied
+(código de saída: 126)
+$ chmod +x verificar-maquina.sh
+$ ./verificar-maquina.sh
+Checagem da máquina para os laboratórios de engenharia de dados
+
+OK     Terminal: você está no bash 5.2.21.
+OK     git: instalado (git version 2.56.1).
+OK     Docker: instalado e respondendo (versão 28.3.3).
+OK     Compose: versão 2.39.1 (o mínimo é 2.14.0).
+OK     Memória: 30.8 GB visíveis para o Linux (referência: 4 GB).
+OK     Disco: 168.7 GB livres nesta pasta (referência: 10 GB).
+
+Resultado: máquina pronta para os laboratórios.
+(código de saída: 0)
+# Simulação de Docker sem resposta: o cliente aponta para um endereço que não existe.
+$ DOCKER_HOST=unix:///run/nao-existe.sock ./verificar-maquina.sh
+Checagem da máquina para os laboratórios de engenharia de dados
+
+OK     Terminal: você está no bash 5.2.21.
+OK     git: instalado (git version 2.56.1).
+FALTA  Docker: instalado, mas o serviço não respondeu.
+       No Linux, inicie com: sudo systemctl start docker
+       Depois rode este script outra vez.
+OK     Compose: versão 2.39.1 (o mínimo é 2.14.0).
+OK     Memória: 30.8 GB visíveis para o Linux (referência: 4 GB).
+OK     Disco: 168.7 GB livres nesta pasta (referência: 10 GB).
+
+Resultado: falta(m) 1 item(ns). Corrija as linhas marcadas com FALTA e rode o script de novo.
+(código de saída: 1)
+
+== 4. Primeiro contêiner
+$ docker run --name primeiro-conteiner hello-world
+Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+4f55086f7dd0: Pulling fs layer
+4f55086f7dd0: Verifying Checksum
+4f55086f7dd0: Download complete
+4f55086f7dd0: Pull complete
+Digest: sha256:1e4c05b897a751332ce85c7e9449da2d93514ea2dea6dbb0e2753c9e949b2bfa
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+$ docker ps -a --filter name=primeiro-conteiner
+NAMES                IMAGE         STATUS
+primeiro-conteiner   hello-world   Exited (0) 17 seconds ago
+$ docker rm primeiro-conteiner
+(não executado: a regra de permissão do agente nesta máquina proíbe docker rm; o contêiner parado ficou para limpeza manual)
+
+== 5. Contêiner que fica de pé e responde no navegador
+$ docker run -d --name vitrine -p 8080:80 nginx:1.30.8-alpine
+Unable to find image 'nginx:1.30.8-alpine' locally
+1.30.8-alpine: Pulling from library/nginx
+881fc932939e: Already exists
+6b9af336fec6: Pulling fs layer
+1744e1e40983: Pulling fs layer
+0a2538e70241: Pulling fs layer
+9ef7ac29ea91: Pulling fs layer
+a15837cd0279: Pulling fs layer
+4e8f70fb44a1: Pulling fs layer
+b127155b7468: Pulling fs layer
+9ef7ac29ea91: Waiting
+4e8f70fb44a1: Waiting
+b127155b7468: Waiting
+a15837cd0279: Waiting
+1744e1e40983: Verifying Checksum
+1744e1e40983: Download complete
+0a2538e70241: Verifying Checksum
+0a2538e70241: Download complete
+6b9af336fec6: Verifying Checksum
+6b9af336fec6: Download complete
+a15837cd0279: Verifying Checksum
+a15837cd0279: Download complete
+9ef7ac29ea91: Verifying Checksum
+6b9af336fec6: Pull complete
+1744e1e40983: Pull complete
+0a2538e70241: Pull complete
+9ef7ac29ea91: Pull complete
+a15837cd0279: Pull complete
+4e8f70fb44a1: Verifying Checksum
+4e8f70fb44a1: Download complete
+4e8f70fb44a1: Pull complete
+b127155b7468: Verifying Checksum
+b127155b7468: Download complete
+b127155b7468: Pull complete
+Digest: sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+Status: Downloaded newer image for nginx:1.30.8-alpine
+98db30a904aea76e85516adc16ccfb49e066cf60de09a76cdf2f801407f32a76
+$ docker ps --filter name=vitrine
+NAMES     IMAGE                 STATUS         PORTS
+vitrine   nginx:1.30.8-alpine   Up 5 seconds   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+$ curl -s http://localhost:8080  (no lugar do navegador; linhas do título e do cabeçalho)
+<title>Welcome to nginx!</title>
+<h1>Welcome to nginx!</h1>
+$ docker stats --no-stream vitrine
+vitrine 13.87MiB / 30.82GiB
+$ docker stop vitrine
+vitrine
+$ docker ps --filter name=vitrine
+NAMES     STATUS
+$ docker ps -a --filter name=vitrine
+NAMES     STATUS
+vitrine   Exited (0) Less than a second ago
+$ docker rm vitrine
+(não executado, pelo mesmo motivo do docker rm acima)
+
+== 6. Compose
+$ cat compose.yaml
+services:
+  vitrine:
+    image: nginx:1.30.8-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+$ docker compose config -q
+(código de saída: 0)
+$ docker compose up -d
+ Network lab_default  Creating
+ Network lab_default  Created
+ Container lab-vitrine-1  Creating
+ Container lab-vitrine-1  Created
+ Container lab-vitrine-1  Starting
+ Container lab-vitrine-1  Started
+$ docker compose ps
+NAME            IMAGE                 STATUS                  PORTS
+lab-vitrine-1   nginx:1.30.8-alpine   Up Less than a second   127.0.0.1:8080->80/tcp
+$ curl -s http://localhost:8080  (no lugar do navegador)
+(o curl ficou sem resposta e foi interrompido depois de 2 minutos; um teste com limite de 5 s deu tempo esgotado.
+ Diagnóstico: nesta máquina há uma VPN com rota para a faixa 172.31.0.0/16, a mesma que o Docker deu à rede do projeto lab.
+ Dentro do contêiner, a página respondia: docker compose exec -T vitrine wget -qO- http://127.0.0.1/ devolveu o index.html.
+ Para a segunda tentativa, o projeto lab ficou de pé ocupando essa faixa e uma cópia da pasta, chamada loja, subiu em outra.)
+
+== 6b. Compose, segunda tentativa (pasta loja, projeto loja)
+$ docker compose up -d
+ Network loja_default  Creating
+ Network loja_default  Created
+ Container loja-vitrine-1  Creating
+ Container loja-vitrine-1  Created
+ Container loja-vitrine-1  Starting
+Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint loja-vitrine-1 (f606ffbe945799d1609950d27ac5cdb41ac44e70662932b9d131eac1e9699cd7): Bind for 127.0.0.1:8080 failed: port is already allocated
+$ docker compose ps
+NAME      IMAGE     STATUS    PORTS
+(a porta 8080 ainda estava com o projeto lab: o erro port is already allocated é o mesmo que aparece quando outro programa usa a porta)
+
+== 6c. Derrubar o projeto lab, que ocupava a porta 8080
+$ docker compose down
+ Container lab-vitrine-1  Stopping
+ Container lab-vitrine-1  Stopped
+ Container lab-vitrine-1  Removing
+ Container lab-vitrine-1  Removed
+ Network lab_default  Removing
+ Network lab_default  Removed
+
+== 6d. Compose na pasta loja, com a porta livre
+$ docker compose up -d
+ Container loja-vitrine-1  Starting
+ Container loja-vitrine-1  Started
+$ docker compose ps
+NAME             IMAGE                 STATUS                  PORTS
+loja-vitrine-1   nginx:1.30.8-alpine   Up Less than a second   127.0.0.1:8080->80/tcp
+$ curl -s http://localhost:8080  (no lugar do navegador)
+  <title>Vitrine da loja</title>
+  <h1>Vitrine da loja</h1>
+  <p>Esta página veio de um contêiner que o Compose subiu na sua máquina.</p>
+$ docker compose logs --tail 3
+vitrine-1  | 2026/12/03 18:09:04 [notice] 1#1: start worker process 42
+vitrine-1  | 2026/12/03 18:09:04 [notice] 1#1: start worker process 43
+vitrine-1  | 192.168.16.1 - - [03/Dec/2026:18:09:05 +0000] "GET / HTTP/1.1" 200 240 "-" "curl/8.5.0" "-"
+$ docker stats --no-stream loja-vitrine-1
+loja-vitrine-1 14.57MiB / 30.82GiB
+$ docker compose down
+ Container loja-vitrine-1  Stopping
+ Container loja-vitrine-1  Stopped
+ Container loja-vitrine-1  Removing
+ Container loja-vitrine-1  Removed
+ Network loja_default  Removing
+ Network loja_default  Removed
+$ docker compose ps
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+== 7. Disco das imagens
+$ docker images hello-world
+REPOSITORY:TAG       SIZE
+hello-world:latest   10.1kB
+$ docker images nginx:1.30.8-alpine
+REPOSITORY:TAG        SIZE
+nginx:1.30.8-alpine   68.4MB
+== Sobras deste laboratório na máquina
+NAMES                IMAGE                 STATUS
+vitrine              nginx:1.30.8-alpine   Exited (0) 3 minutes ago
+primeiro-conteiner   hello-world           Exited (0) 5 minutes ago
+
+== 8. Mensagens de erro citadas na apostila (mesma máquina, 2026-12-03, depois das seções acima)
+# Docker fora do ar, simulado com DOCKER_HOST apontando para um endereço que não existe:
+$ DOCKER_HOST=unix:///run/nao-existe.sock docker ps
+Cannot connect to the Docker daemon at unix:///run/nao-existe.sock. Is the docker daemon running?
+# Compose v1, com hífen, que não está instalado nesta máquina:
+$ docker-compose version
+bash: line 1: docker-compose: command not found
+
+Limpeza pendente, fora do alcance do agente por regra de permissão:
+  docker rm primeiro-conteiner vitrine
+  docker image rm hello-world nginx:1.30.8-alpine
+  e a pasta temporária do laboratório
