@@ -1,0 +1,9 @@
+services:
+  caixa:
+    build: .
+    image: loja-caixa:1.0
+    volumes:
+      - vendas:/dados
+
+volumes:
+  vendas:

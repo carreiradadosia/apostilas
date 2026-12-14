@@ -1,0 +1,332 @@
+Laboratório ambiente/docker, Labs 3 e 4 (Dockerfile mínimo e volume), execução de nível 3 em Linux
+Data: 2026-12-14, das 13:05 às 13:06 (horário de Brasília); a hora que o script grava em cada venda está em UTC
+Sistema: Ubuntu 24.04.5 LTS no WSL2, kernel Linux 6.18.33.2-microsoft-standard-WSL2, x86_64
+Ferramentas: Docker Engine 29.10.2, Docker Compose v5.8.1, GNU bash 5.2.21
+Imagens: alpine:3.25.0 (digest sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc, a versão 3.25.0 publicada em 2026-12-03),
+         loja-caixa:1.0, construída aqui a partir do Dockerfile da pasta caixa/
+
+Como ler este arquivo
+- Cada linha que começa com "$ " é o comando digitado; as linhas seguintes são a saída real.
+- Os comandos rodaram numa cópia da pasta lab/ da branch de trabalho, com mensagens em inglês (LC_ALL=C.UTF-8).
+  O caminho dessa cópia foi trocado por <pasta-temporária> nesta cópia do arquivo, para não expor a máquina.
+- O build rodou com --no-cache porque a máquina já tinha o cache de um ensaio feito minutos antes; assim a saída
+  mostra cada passo executado, como na primeira vez. Quem segue a apostila roda sem --no-cache.
+- A imagem alpine:3.25.0 já estava na máquina, baixada no ensaio. Na primeira vez, o docker run baixa a imagem
+  antes de rodar; no ensaio, apareceu assim:
+    Unable to find image 'alpine:3.25.0' locally
+    3.25.0: Pulling from library/alpine
+    Digest: sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+    Status: Downloaded newer image for alpine:3.25.0
+- Esta máquina tem outros volumes e contêineres, então as listagens usam --filter name=caixa para mostrar só os
+  deste laboratório. Na máquina do mentorado, docker volume ls sem filtro mostra o mesmo, mais os volumes de outros
+  projetos.
+- Códigos de cor e de limpeza de linha que o Compose manda ao terminal foram retirados.
+- A seção Medidas não faz parte do laboratório: mede a memória de um contêiner da imagem loja-caixa:1.0 parado num
+  sleep, porque o registrar-venda.sh termina em menos de um segundo, antes de o docker stats conseguir medir.
+- O docker image rm não rodou: a regra de permissão do agente que executou proíbe apagar imagem. Ficou no nível 1.
+
+== Lab 3. Dockerfile mínimo
+$ cd caixa
+$ cat Dockerfile
+# The store's register: one shell script on a pinned Alpine base, no secrets, no extra packages.
+FROM alpine:3.25.0
+
+# Unprivileged user that owns the data folder, so the container does not run as root.
+RUN adduser -D -u 10001 caixa && mkdir /dados && chown caixa:caixa /dados
+
+COPY registrar-venda.sh /usr/local/bin/registrar-venda.sh
+
+USER caixa
+CMD ["sh", "/usr/local/bin/registrar-venda.sh"]
+$ docker build --no-cache -t loja-caixa:1.0 .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 435B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.25.0
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 305B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+#5 resolve docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc 0.1s done
+#5 DONE 0.1s
+
+#5 [1/3] FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+#5 CACHED
+
+#6 [2/3] RUN adduser -D -u 10001 caixa && mkdir /dados && chown caixa:caixa /dados
+#6 DONE 2.1s
+
+#7 [3/3] COPY registrar-venda.sh /usr/local/bin/registrar-venda.sh
+#7 DONE 0.4s
+
+#8 exporting to image
+#8 exporting layers
+#8 exporting layers 0.3s done
+#8 exporting manifest sha256:88d3420e2d58c065c7eb3c8e50d7d05d47dce769ebfe2be78935c65a368f89f1
+#8 exporting manifest sha256:88d3420e2d58c065c7eb3c8e50d7d05d47dce769ebfe2be78935c65a368f89f1 0.0s done
+#8 exporting config sha256:94c1f1a4c5c562d870c933441e795277d4f5e89fbc0a5c03ada3d1d1c2fd2a47 0.0s done
+#8 exporting attestation manifest sha256:539a6d7bf2fc7cfc6cd991efba302e5bbe8737256f503843a7c9e558f784578b 0.0s done
+#8 exporting manifest list sha256:2df8d92f1c8d17350cbfb436e27cb71a47f1546e1ea544e8144e159fbd1d36cf
+#8 exporting manifest list sha256:2df8d92f1c8d17350cbfb436e27cb71a47f1546e1ea544e8144e159fbd1d36cf 0.0s done
+#8 naming to docker.io/library/loja-caixa:1.0 0.0s done
+#8 unpacking to docker.io/library/loja-caixa:1.0
+#8 unpacking to docker.io/library/loja-caixa:1.0 0.2s done
+#8 DONE 0.7s
+(tempo do build medido: 4.662187937 s)
+$ docker image ls loja-caixa
+IMAGE            ID             DISK USAGE   CONTENT SIZE   EXTRA
+loja-caixa:1.0   2df8d92f1c8d       13.1MB         3.88MB        
+$ docker run --rm loja-caixa:1.0
+Vendas guardadas: 1
+venda registrada em 2026-12-14 16:05:07 UTC
+$ docker run --rm loja-caixa:1.0
+Vendas guardadas: 1
+venda registrada em 2026-12-14 16:05:09 UTC
+$ docker run --rm loja-caixa:1.0 id
+uid=10001(caixa) gid=10001(caixa) groups=10001(caixa)
+$ docker run --rm alpine:3.25.0 id
+uid=0(root) gid=0(root) groups=0(root),0(root),1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),11(floppy),20(dialout),26(tape),27(video)
+
+== Lab 4. O volume que guarda o dado
+$ cat compose.yaml
+services:
+  caixa:
+    build: .
+    image: loja-caixa:1.0
+    volumes:
+      - vendas:/dados
+
+volumes:
+  vendas:
+$ docker compose config -q
+$ docker compose up
+ Network caixa_default Creating 
+ Volume caixa_vendas Creating 
+ Volume caixa_vendas Created 
+ Network caixa_default Created 
+ Container caixa-caixa-1 Creating 
+ Container caixa-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 1
+caixa-1  | venda registrada em 2026-12-14 16:05:13 UTC
+ Container caixa-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker compose up
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 2
+caixa-1  | venda registrada em 2026-12-14 16:05:13 UTC
+caixa-1  | venda registrada em 2026-12-14 16:05:15 UTC
+ Container caixa-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker compose down
+ Container caixa-caixa-1 Stopping 
+ Container caixa-caixa-1 Stopped 
+ Container caixa-caixa-1 Removing 
+ Container caixa-caixa-1 Removed 
+ Network caixa_default Removing 
+ Network caixa_default Removed 
+$ docker volume ls --filter name=caixa
+DRIVER    VOLUME NAME
+local     caixa_vendas
+$ docker compose up
+ Network caixa_default Creating 
+ Network caixa_default Created 
+ Container caixa-caixa-1 Creating 
+ Container caixa-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+ Container caixa-caixa-1 Started 
+caixa-1  | Vendas guardadas: 3
+caixa-1  | venda registrada em 2026-12-14 16:05:13 UTC
+caixa-1  | venda registrada em 2026-12-14 16:05:15 UTC
+caixa-1  | venda registrada em 2026-12-14 16:05:17 UTC
+caixa-1 exited with code 0
+$ docker system df -v --format {{range .Volumes}}{{if eq .Name "caixa_vendas"}}{{.Name}} {{.Size}}{{end}}{{end}}
+caixa_vendas 132B
+$ docker compose down -v
+ Container caixa-caixa-1 Stopping 
+ Container caixa-caixa-1 Stopped 
+ Container caixa-caixa-1 Removing 
+ Container caixa-caixa-1 Removed 
+ Volume caixa_vendas Removing 
+ Network caixa_default Removing 
+ Volume caixa_vendas Removed 
+ Network caixa_default Removed 
+$ docker volume ls --filter name=caixa
+DRIVER    VOLUME NAME
+$ docker compose up
+ Network caixa_default Creating 
+ Volume caixa_vendas Creating 
+ Volume caixa_vendas Created 
+ Network caixa_default Created 
+ Container caixa-caixa-1 Creating 
+ Container caixa-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 1
+ Container caixa-caixa-1 Started 
+caixa-1  | venda registrada em 2026-12-14 16:05:20 UTC
+caixa-1 exited with code 0
+$ docker compose down -v
+ Container caixa-caixa-1 Stopping 
+ Container caixa-caixa-1 Stopped 
+ Container caixa-caixa-1 Removing 
+ Container caixa-caixa-1 Removed 
+ Volume caixa_vendas Removing 
+ Network caixa_default Removing 
+ Volume caixa_vendas Removed 
+ Network caixa_default Removed 
+$ docker volume ls --filter name=caixa
+DRIVER    VOLUME NAME
+
+== Medidas
+$ docker image ls alpine:3.25.0
+IMAGE           ID             DISK USAGE   CONTENT SIZE   EXTRA
+alpine:3.25.0   694479177966       13.1MB         3.96MB        
+$ docker run -d --rm --name caixa-medida loja-caixa:1.0 sleep 30
+7b08f8b8070da4e38326765ebfe9319f5ac551924f95d3adc09aa4af9e7aba99
+$ docker stats --no-stream --format {{.Name}} {{.MemUsage}} caixa-medida
+caixa-medida 588KiB / 9.712GiB
+$ docker stop caixa-medida
+caixa-medida
+$ docker ps -a --filter name=caixa
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+== Verificação estática (nível 2)
+$ docker build --check .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 435B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.25.0
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+Check complete, no warnings found.
+$ bash -n registrar-venda.sh
+$ docker run --rm -v <pasta-temporária>/lab/caixa:/w:ro alpine:3.25.0 sh -n /w/registrar-venda.sh
+
+== Observações extras, no mesmo dia
+O docker build rodado numa pasta sem Dockerfile, como quem esquece o cd caixa (a pasta vazia aparece como <pasta-vazia>):
+$ docker build -t loja-caixa:teste <pasta-vazia>
+ERROR: failed to build: failed to solve: failed to read dockerfile: open Dockerfile: no such file or directory
+
+A ajuda do adduser da imagem alpine:3.25.0, só as duas opções que o Dockerfile usa:
+$ docker run --rm alpine:3.25.0 adduser
+	-D		Don't assign a password
+	-u UID		User id
+
+== Mini-desafio da apostila: a cópia da pasta caixa vira outro projeto, com outro volume
+Rodou às 13:14 (horário de Brasília), numa cópia nova da pasta lab/, com a pasta caixa copiada para caixa-teste (cp -r caixa caixa-teste).
+Saída completa, só com os códigos de cor retirados.
+$ cd caixa
+$ docker compose up
+ Volume caixa_vendas Creating 
+ Network caixa_default Creating 
+ Volume caixa_vendas Created 
+ Network caixa_default Created 
+ Container caixa-caixa-1 Creating 
+ Container caixa-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 1
+ Container caixa-caixa-1 Started 
+caixa-1  | venda registrada em 2026-12-14 16:14:08 UTC
+caixa-1 exited with code 0
+$ docker compose up
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 2
+caixa-1  | venda registrada em 2026-12-14 16:14:08 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:13 UTC
+ Container caixa-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker compose up
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 3
+caixa-1  | venda registrada em 2026-12-14 16:14:08 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:13 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:36 UTC
+ Container caixa-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker compose down
+ Container caixa-caixa-1 Stopping 
+ Container caixa-caixa-1 Stopped 
+ Container caixa-caixa-1 Removing 
+ Container caixa-caixa-1 Removed 
+ Network caixa_default Removing 
+ Network caixa_default Removed 
+$ cd ../caixa-teste
+$ docker compose up
+ Network caixa-teste_default Creating 
+ Volume caixa-teste_vendas Creating 
+ Volume caixa-teste_vendas Created 
+ Network caixa-teste_default Created 
+ Container caixa-teste-caixa-1 Creating 
+ Container caixa-teste-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-teste-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 1
+caixa-1  | venda registrada em 2026-12-14 16:14:56 UTC
+ Container caixa-teste-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker volume ls --filter name=caixa
+DRIVER    VOLUME NAME
+local     caixa-teste_vendas
+local     caixa_vendas
+$ cd ../caixa
+$ docker compose up
+ Network caixa_default Creating 
+ Network caixa_default Created 
+ Container caixa-caixa-1 Creating 
+ Container caixa-caixa-1 Created 
+Attaching to caixa-1
+ Container caixa-caixa-1 Starting 
+caixa-1  | Vendas guardadas: 4
+caixa-1  | venda registrada em 2026-12-14 16:14:08 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:13 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:36 UTC
+caixa-1  | venda registrada em 2026-12-14 16:14:59 UTC
+ Container caixa-caixa-1 Started 
+caixa-1 exited with code 0
+$ docker compose down -v
+ Container caixa-caixa-1 Stopping 
+ Container caixa-caixa-1 Stopped 
+ Container caixa-caixa-1 Removing 
+ Container caixa-caixa-1 Removed 
+ Volume caixa_vendas Removing 
+ Network caixa_default Removing 
+ Volume caixa_vendas Removed 
+ Network caixa_default Removed 
+$ cd ../caixa-teste
+$ docker compose down -v
+ Container caixa-teste-caixa-1 Stopping 
+ Container caixa-teste-caixa-1 Stopped 
+ Container caixa-teste-caixa-1 Removing 
+ Container caixa-teste-caixa-1 Removed 
+ Network caixa-teste_default Removing 
+ Volume caixa-teste_vendas Removing 
+ Volume caixa-teste_vendas Removed 
+ Network caixa-teste_default Removed 
+$ docker volume ls --filter name=caixa
+DRIVER    VOLUME NAME

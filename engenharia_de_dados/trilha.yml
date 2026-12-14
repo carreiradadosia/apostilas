@@ -10,9 +10,14 @@
 
 trilha: engenharia_de_dados
 titulo: "Engenharia de Dados"
-atualizado_em: 2026-11-04
+atualizado_em: 2026-12-14
 
 blocos:
+  - id: ambiente
+    nome: Ambiente
+    modulos:
+      - ambiente/docker
+
   - id: modelagem
     nome: Modelagem e transformação
     modulos:
@@ -26,6 +31,12 @@ blocos:
       - orquestracao/airflow
 
 modulos:
+  ambiente/docker:
+    titulo: "Ambiente local: terminal, git e Docker"
+    tipo: conteudo
+    status: publicado
+    lab: true
+
   modelagem/fundamentos:
     titulo: "Fundamentos de modelagem e transformação"
     tipo: conteudo
