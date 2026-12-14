@@ -1,18 +1,41 @@
 {
   "modulo": "ambiente/docker",
-  "verificado_em": "2026-12-03",
+  "verificado_em": "2026-12-14",
   "nivel_maximo_atingido": 3,
-  "observacao": "Os comandos de labs[] rodam de dentro de engenharia_de_dados/ambiente/docker/lab. Executados em 2026-12-03 numa cópia da branch de trabalho, porque o laboratório ainda não estava na main. docker rm e docker image rm ficaram no nível 1: a regra de permissão do agente que executou proíbe apagar contêiner e imagem. Windows com WSL2 ainda não executado.",
+  "observacao": "Os comandos de labs[] rodam de dentro de engenharia_de_dados/ambiente/docker/lab. Labs 0 a 2 executados em 2026-12-03 numa cópia da branch de trabalho, porque o laboratório ainda não estava na main; Labs 3 e 4 executados em 2026-12-14, também numa cópia da branch de trabalho, no Ubuntu do WSL2 com Docker Engine 29.10.2 e Compose v5.8.1. docker rm e docker image rm ficaram no nível 1: a regra de permissão do agente que executou proíbe apagar contêiner e imagem. Os scripts de shell estão no nível 2 por bash -n (e sh -n dentro da imagem alpine, para o registrar-venda.sh), porque o shellcheck não estava instalado nas máquinas do teste; por isso este manifesto não foi regravado pelo gerar_lab.py, que os deixaria em nível 0. Windows com WSL2 ainda não executado para os Labs 0 a 2.",
   "versoes": {
+    "alpine": "3.25.0",
     "hello-world": "latest",
+    "loja-caixa": "1.0",
     "nginx": "1.30.8-alpine"
   },
   "artefatos": [
     {
+      "arquivo": "lab/caixa/Dockerfile",
+      "nivel": 2,
+      "comando": "docker build --check .",
+      "verificado_em": "2026-12-14",
+      "saida": "Check complete, no warnings found."
+    },
+    {
+      "arquivo": "lab/caixa/compose.yaml",
+      "nivel": 2,
+      "comando": "docker compose -f engenharia_de_dados/ambiente/docker/lab/caixa/compose.yaml config -q",
+      "verificado_em": "2026-12-14",
+      "saida": "sem erro"
+    },
+    {
+      "arquivo": "lab/caixa/registrar-venda.sh",
+      "nivel": 2,
+      "comando": "bash -n lab/caixa/registrar-venda.sh; sh -n dentro de alpine:3.25.0",
+      "verificado_em": "2026-12-14",
+      "saida": "sem erro; shellcheck não estava instalado na máquina do teste"
+    },
+    {
       "arquivo": "lab/compose.yaml",
       "nivel": 2,
-      "comando": "docker compose config -q",
-      "verificado_em": "2026-12-03",
+      "comando": "docker compose -f engenharia_de_dados/ambiente/docker/lab/compose.yaml config -q",
+      "verificado_em": "2026-12-14",
       "saida": "sem erro"
     },
     {
@@ -28,7 +51,10 @@
       "id": "Lab 0",
       "titulo": "Checagem da máquina",
       "pasta": "lab",
-      "comandos": ["chmod +x verificar-maquina.sh", "./verificar-maquina.sh"],
+      "comandos": [
+        "chmod +x verificar-maquina.sh",
+        "./verificar-maquina.sh"
+      ],
       "saida_esperada": "uma linha OK por item e 'Resultado: máquina pronta para os laboratórios.'",
       "saida_observada": "igual à esperada, código de saída 0; sem chmod +x, Permission denied e código 126; com o Docker simulado fora do ar, FALTA no Docker e código 1",
       "nivel": 3,
@@ -40,26 +66,82 @@
       "id": "Lab 1",
       "titulo": "Primeiro contêiner",
       "pasta": "lab",
-      "comandos": ["docker run --name primeiro-conteiner hello-world", "docker ps -a", "docker run -d --name vitrine -p 8080:80 nginx:1.30.8-alpine", "docker ps", "docker stop vitrine"],
-      "saida_esperada": "Hello from Docker!; primeiro-conteiner em Exited (0); vitrine Up com 0.0.0.0:8080->80/tcp; página Welcome to nginx! em http://localhost:8080; vitrine em Exited (0) depois do stop",
-      "saida_observada": "igual à esperada; a vitrine usou cerca de 14 MiB de memória",
+      "comandos": [
+        "docker run --name primeiro-conteiner hello-world",
+        "docker ps -a",
+        "docker rm primeiro-conteiner",
+        "docker run -d --name vitrine-local -p 127.0.0.1:8080:80 nginx:1.30.8-alpine",
+        "docker ps",
+        "docker stop vitrine-local",
+        "docker rm vitrine-local"
+      ],
+      "saida_esperada": "Hello from Docker!; primeiro-conteiner em Exited (0); vitrine-local Up com 127.0.0.1:8080->80/tcp; página Welcome to nginx! em http://localhost:8080; vitrine-local em Exited (0) depois do stop",
+      "saida_observada": "igual à esperada; a vitrine usou cerca de 14 MiB de memória; pelo endereço da máquina na rede, a conexão foi recusada, como esperado com 127.0.0.1",
       "nivel": 3,
       "verificado_em": "2026-12-03",
       "ambiente": "Ubuntu 24.04.5 LTS, Docker Engine 28.3.3",
-      "saida": "lab/saidas/nivel3-linux-2026-12-03.txt",
-      "observacao": "docker rm primeiro-conteiner e docker rm vitrine no nível 1, conferidos em https://docs.docker.com/reference/cli/docker/container/rm/"
+      "saida": "lab/saidas/nivel3-linux-2026-12-03.txt e lab/saidas/nivel3-linux-2026-12-03-porta-local.txt",
+      "observacao": "docker rm primeiro-conteiner e docker rm vitrine-local no nível 1, conferidos em https://docs.docker.com/reference/cli/docker/container/rm/. A primeira execução, em nivel3-linux-2026-12-03.txt, publicou a porta em todos os endereços (-p 8080:80); a apostila usa 127.0.0.1, executada em nivel3-linux-2026-12-03-porta-local.txt."
     },
     {
       "id": "Lab 2",
       "titulo": "A vitrine com o Compose",
       "pasta": "lab",
-      "comandos": ["docker compose up -d", "docker compose ps", "docker compose logs", "docker compose down"],
+      "comandos": [
+        "docker compose up -d",
+        "docker compose ps",
+        "docker compose logs",
+        "docker compose down"
+      ],
       "saida_esperada": "contêiner <pasta>-vitrine-1 Up com 127.0.0.1:8080->80/tcp; página Vitrine da loja em http://localhost:8080; down removendo contêiner e rede",
       "saida_observada": "igual à esperada na segunda tentativa; na primeira, a página não respondeu porque uma VPN da máquina de teste tinha rota para a faixa da rede criada pelo Compose",
       "nivel": 3,
       "verificado_em": "2026-12-03",
       "ambiente": "Ubuntu 24.04.5 LTS, Docker Engine 28.3.3, Compose v2.39.1",
       "saida": "lab/saidas/nivel3-linux-2026-12-03.txt"
+    },
+    {
+      "id": "Lab 3",
+      "titulo": "Dockerfile mínimo",
+      "pasta": "lab/caixa",
+      "comandos": [
+        "docker build -t loja-caixa:1.0 .",
+        "docker image ls loja-caixa",
+        "docker run --rm loja-caixa:1.0",
+        "docker run --rm loja-caixa:1.0",
+        "docker run --rm loja-caixa:1.0 id",
+        "docker run --rm alpine:3.25.0 id"
+      ],
+      "saida_esperada": "build terminando em 'naming to docker.io/library/loja-caixa:1.0'; a imagem loja-caixa:1.0 na lista; cada docker run mostra 'Vendas guardadas: 1', porque sem volume a venda some com o contêiner; id da imagem loja-caixa com uid=10001(caixa); id da alpine com uid=0(root)",
+      "saida_observada": "igual à esperada; build de 4,7 s com a imagem base já na máquina; loja-caixa:1.0 com 13.1MB em disco (3.88MB de conteúdo); 588 KiB de memória com o contêiner parado num sleep",
+      "nivel": 3,
+      "verificado_em": "2026-12-14",
+      "ambiente": "Ubuntu 24.04.5 LTS no WSL2, Docker Engine 29.10.2, Compose v5.8.1",
+      "saida": "lab/saidas/nivel3-linux-2026-12-14-dockerfile-e-volume.txt",
+      "observacao": "O build da captura rodou com --no-cache, explicado no arquivo de saída. docker image rm loja-caixa:1.0 alpine:3.25.0 no nível 1, conferido em https://docs.docker.com/reference/cli/docker/image/rm/."
+    },
+    {
+      "id": "Lab 4",
+      "titulo": "O volume que guarda o dado",
+      "pasta": "lab/caixa",
+      "comandos": [
+        "docker compose up",
+        "docker compose up",
+        "docker compose down",
+        "docker volume ls",
+        "docker compose up",
+        "docker compose down -v",
+        "docker volume ls",
+        "docker compose up",
+        "docker compose down -v"
+      ],
+      "saida_esperada": "primeiro up cria o volume caixa_vendas e mostra 'Vendas guardadas: 1'; o segundo, 2; down remove contêiner e rede e o volume continua no docker volume ls; o up seguinte mostra 3; down -v remove também o volume; o up seguinte volta a 1; o último down -v deixa a máquina limpa",
+      "saida_observada": "igual à esperada; o volume caixa_vendas ocupava 132 B com três vendas",
+      "nivel": 3,
+      "verificado_em": "2026-12-14",
+      "ambiente": "Ubuntu 24.04.5 LTS no WSL2, Docker Engine 29.10.2, Compose v5.8.1",
+      "saida": "lab/saidas/nivel3-linux-2026-12-14-dockerfile-e-volume.txt",
+      "observacao": "Pré-condição: Lab 3 feito, com a imagem loja-caixa:1.0 na máquina. Sem ela, o Compose tenta baixar a imagem e, sem achar, constrói a partir do Dockerfile, pela documentação em https://docs.docker.com/reference/compose-file/build/ (nível 1, não executado)."
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 title: "Engenharia de Dados"
-date: 2026-11-04
+date: 2026-12-14
 type: trilha
 status: active
 tags: [mentoria, trilha]
@@ -10,11 +10,17 @@ tags: [mentoria, trilha]
 
 > Arquivo gerado a partir do `trilha.yml`. Não edite à mão: rode `gerar_trilha.py` novamente, senão a edição se perde e o documento diverge.
 
-4 de 4 módulos publicados.
+5 de 5 módulos publicados.
 
 A ordem abaixo é a recomendada. Ela não é obrigação de percurso: cada
 mentorado tem um roteiro próprio, que seleciona e reordena módulos sem
 alterar este repositório.
+
+## Ambiente
+
+| Módulo | Status | Lab |
+|---|---|---|
+| [Ambiente local: terminal, git e Docker](ambiente/docker/) | publicado | sim |
 
 ## Modelagem e transformação
 

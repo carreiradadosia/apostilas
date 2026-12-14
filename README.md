@@ -9,7 +9,7 @@ Mantido por Iuri Zambotto e Paulo Shindi.
 
 | Pasta | Trilha | Estado |
 |---|---|---|
-| `engenharia_de_dados/` | Engenharia de Dados | conceito Orquestração publicado: a apostila de fundamentos e o laboratório com Apache Airflow; índice em `engenharia_de_dados/README.md` |
+| `engenharia_de_dados/` | Engenharia de Dados | publicados: a aula inicial de Ambiente local (terminal, git e Docker) e os conceitos de Modelagem e transformação e de Orquestração, cada um com apostila de fundamentos e laboratório; índice em `engenharia_de_dados/README.md` |
 
 Aqui fica só o que está terminado. Os demais conceitos da trilha estão em revisão, e a versão
 anterior deles continua no branch `rascunhos` deste repositório.
